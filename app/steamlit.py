@@ -56,7 +56,7 @@ st.dataframe(filtered_df.head(15))
 # SHAP Feature Visuals
 # ----------------------------
 st.subheader('Global Feature Importance for Conversion')
-#if Path('docs/shap_summary.png'):
+# if Path('docs/shap_summary.png'):
 #    st.image('docs/shap_summary.png')
 
 st.subheader('Top Drivers of Uplift')
@@ -135,6 +135,28 @@ else:
     ax.legend()
     st.pyplot(fig)
 
+# Predict Endpoint
+price = st.slider('Game Price: ', min_value=5, max_value=120, step=1, format='$%d')
+discount = st.slider('Game Discount: ', min_value=0, max_value=100, step=5, format='%.0f%%')
+
+if st.button('Predict Revenue'):
+    payload = {
+        'discounted_price': price * (1 - discount / 100),
+        'discount_percent': discount / 100,
+        'is_new_release': int(game_row['is_new_release']),
+    }
+
+    try:
+        response = requests.post('http://localhost:8000/predict', json=payload, timeout=10)
+        if response.status_code == 200:
+            st.success('Revenue: ' + str(response.json()['expected_revenue']))
+            st.success('Conversion Probability: ' + str(response.json()['predicted_conversion_probability']))
+        else:
+            st.error('Failed to get predicted revenue.')
+
+    except Exception as e:
+        st.error(f'Prediction Endpoint Error: {e}')
+
 # ----------------------------
 # LLM Recommendation
 # ----------------------------
@@ -155,7 +177,7 @@ if st.button('Generate LLM Pricing Advice'):
             st.success('LLM Suggestion: ' + response.json()['recommendation'])
         else:
             st.error('Failed to get LLM recommendation.')
-    
+
     except Exception as e:
         st.error(f'LLM API Error: {e}')
 
