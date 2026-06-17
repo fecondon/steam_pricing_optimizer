@@ -8,11 +8,13 @@ import uvicorn
 from scripts import llm_advisor, steam_games, steam_game_data, simulation
 
 # Load the model from MLFlow
-mlflow.set_tracking_uri('http://127.0.0.1:5000')
-logged_model_uri = 'runs:/f980da061f4a43a2b0f084f7c2515505/model'
+mlflow.set_tracking_uri('sqlite:///mlflow_tracking/mlflow.db')
+client = mlflow.tracking.MlflowClient()
+exp = client.get_experiment_by_name('Steam Game Pricing Optimization')
+run = client.search_runs(experiment_ids=[exp.experiment_id], order_by=['start_time DESC'], max_results=1)
+logged_model_uri = f'runs:/{run[0].info.run_id}/model'
 try:
-    pass
-    # model = mlflow.sklearn.load_model(logged_model_uri)
+    model = mlflow.sklearn.load_model(logged_model_uri)
 except Exception as e:
     print('Failed to load model from MLFlow: ', e)
     model = None
